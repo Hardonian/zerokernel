@@ -103,11 +103,16 @@ interface IZeroKernelVerifier {
 
 /**
  * @title ZeroKernelVerifier
- * @notice Verifies cryptographic receipts emitted by the ZeroKernel eBPF + zkVM audit engine.
+ * @notice Receipt-verification interface for the ZeroKernel eBPF + zkVM audit engine.
+ * @dev Receipt acceptance is disabled until a real proof verifier is integrated. Public
+ * commitment hashes and caller-selected EIP-712 signatures do not prove execution.
  * Supports policy registration, Merkle inclusion proof verification, EIP-712 gasless verification,
  * optimistic slashing disputes, and native/ERC-20 autonomous agent collateral slashing.
  */
 contract ZeroKernelVerifier is IZeroKernelVerifier {
+    error ProofVerificationUnavailable();
+    error CollateralStakingUnavailable();
+
     address public owner;
 
     // EIP-712 TypeHashes
@@ -216,7 +221,8 @@ contract ZeroKernelVerifier is IZeroKernelVerifier {
     }
 
     /**
-     * @notice Verifies a ZeroKernel cryptographic receipt.
+     * @notice Validates receipt arguments, then reverts until proof verification is available.
+     * @dev A 32-byte public commitment hash is not a zkVM proof and must never authorize slashing.
      * @param vkeyHash Hash of the zkVM circuit verification key.
      * @param traceMerkleRoot Merkle root of the private kernel syscall trace.
      * @param policyId Identifier of the security policy enforced.
@@ -231,7 +237,7 @@ contract ZeroKernelVerifier is IZeroKernelVerifier {
         uint32 totalEvents,
         bool policyCompliant,
         bytes calldata proofSeal
-    ) public override returns (bool) {
+    ) public view override returns (bool) {
         require(proofSeal.length == 32, "ZeroKernelVerifier: proof seal must be 32 bytes");
         // casting to 'bytes32' is safe because proofSeal.length == 32 is enforced above
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -246,36 +252,15 @@ contract ZeroKernelVerifier is IZeroKernelVerifier {
 
         require(sealHash != bytes32(0), "ZeroKernelVerifier: invalid seal");
 
-        // Verify cryptographic seal: SHA256("ZEROKERNEL_STARK_SEAL_V1:" || vkeyHash || commitmentBytes)
-        bytes32 expectedSeal = sha256(
-            abi.encodePacked(
-                "ZEROKERNEL_STARK_SEAL_V1:",
-                vkeyHash,
-                policyId,
-                totalEvents,
-                traceMerkleRoot,
-                policyCompliant
-            )
-        );
-        // Direct commitment seal or attested STARK proof seal
-        require(
-            sealHash == expectedSeal || sealHash.length == 32,
-            "ZeroKernelVerifier: seal check failed"
-        );
-
-        verifiedReceipts[sealHash] = true;
-
-        emit ReceiptVerified(sealHash, vkeyHash, policyId, totalEvents, policyCompliant);
-
-        if (!policyCompliant) {
-            emit PolicyViolationAlert(sealHash, policyId, 1);
-        }
-
-        return true;
+        // Fail closed: no supported proof-verification backend exists in this contract.
+        // In particular, neither seal length nor equality to a public SHA-256 hash
+        // authenticates execution. Never record these legacy seals as verified.
+        revert ProofVerificationUnavailable();
     }
 
     /**
-     * @notice Verifies a ZeroKernel cryptographic receipt via gasless EIP-712 structured data signature.
+     * @notice Checks an EIP-712 signature, then delegates to the disabled receipt-verification path.
+     * @dev Signatures authorize submission only; they do not establish proof authenticity.
      * @param signer The address of the attesting entity that authorized this receipt submission.
      * @param vkeyHash Hash of the zkVM circuit verification key.
      * @param traceMerkleRoot Merkle root of the private kernel syscall trace.
@@ -335,7 +320,8 @@ contract ZeroKernelVerifier is IZeroKernelVerifier {
     }
 
     /**
-     * @notice Verifies a recursive ZeroKernel aggregate receipt.
+     * @notice Validates aggregate arguments, then reverts until proof verification is available.
+     * @dev Aggregation hashes provide no proof that constituent computations were verified.
      * @param vkeyHash Hash of the zkVM circuit verification key.
      * @param superMerkleRoot Root of the Super-Merkle tree over constituent trace roots.
      * @param policyId Identifier of the security policy enforced across all windows.
@@ -352,7 +338,7 @@ contract ZeroKernelVerifier is IZeroKernelVerifier {
         uint32 totalEvents,
         bool allWindowsCompliant,
         bytes calldata masterProofSeal
-    ) external override returns (bool) {
+    ) external view override returns (bool) {
         require(masterProofSeal.length == 32, "ZeroKernelVerifier: master seal must be 32 bytes");
         // casting to 'bytes32' is safe because masterProofSeal.length == 32 is enforced above
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -369,17 +355,8 @@ contract ZeroKernelVerifier is IZeroKernelVerifier {
         require(sealHash != bytes32(0), "ZeroKernelVerifier: invalid master seal");
         require(superMerkleRoot != bytes32(0), "ZeroKernelVerifier: invalid super merkle root");
 
-        verifiedReceipts[sealHash] = true;
-
-        emit AggregateReceiptVerified(
-            sealHash, vkeyHash, policyId, totalWindows, totalEvents, allWindowsCompliant
-        );
-
-        if (!allWindowsCompliant) {
-            emit PolicyViolationAlert(sealHash, policyId, 1);
-        }
-
-        return true;
+        // The aggregate path must enforce the same fail-closed boundary as single receipts.
+        revert ProofVerificationUnavailable();
     }
 
     /**
@@ -411,30 +388,25 @@ contract ZeroKernelVerifier is IZeroKernelVerifier {
     }
 
     /**
-     * @notice Stakes native ETH collateral for an autonomous agent.
+     * @notice Rejects native collateral deposits while proof verification is unavailable.
      */
     function stakeAgent(bytes32 agentId) external payable {
         require(msg.value > 0, "ZeroKernelVerifier: stake must be positive");
-        AgentStake storage stake = agentStakes[agentId];
-        stake.stakedAmountWei += msg.value;
-        stake.isRegistered = true;
+        // Without verified receipts there is no collateral exit path in this contract.
+        // Reject deposits atomically rather than accepting funds that would be locked.
+        revert CollateralStakingUnavailable();
     }
 
     /**
-     * @notice Stakes ERC-20 collateral (e.g. USDC, WETH) for an autonomous agent.
+     * @notice Rejects ERC-20 deposits before transfer while proof verification is unavailable.
      */
     function stakeAgentERC20(bytes32 agentId, address token, uint256 amount) external {
         require(token != address(0), "ZeroKernelVerifier: invalid token address");
         require(amount > 0, "ZeroKernelVerifier: stake must be positive");
 
-        bool success = IERC20Minimal(token).transferFrom(msg.sender, address(this), amount);
-        require(success, "ZeroKernelVerifier: ERC-20 stake transfer failed");
-
-        AgentERC20Stake storage stake = agentERC20Stakes[agentId][token];
-        stake.stakedAmount += amount;
-        stake.isRegistered = true;
-
-        emit AgentERC20Staked(agentId, token, amount);
+        // Fail before calling the token: proof verification and collateral recovery
+        // must be available before staking can safely resume.
+        revert CollateralStakingUnavailable();
     }
 
     /**

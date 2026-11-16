@@ -261,7 +261,15 @@ console.log("Proof Seal:", result.receipt.proof_seal_hex);
 
 ## On-Chain Verification & Smart Contracts
 
-ZeroKernel includes a production Solidity verifier contract ([`contracts/ZeroKernelVerifier.sol`](file:///C:/Users/scott/zerokernel/contracts/ZeroKernelVerifier.sol)) for Ethereum, Base, and EVM-compatible chains:
+**Receipt verification and new collateral deposits are disabled.** The Solidity contract retains its public entry points,
+but single, aggregate, and EIP-712 receipt submissions revert until a real proof verifier is
+integrated. Public SHA-256 commitment seals do not prove execution and cannot authorize
+slashing. Existing deployments require replacement; updating source does not update deployed
+bytecode. New deposits revert to prevent funds being locked without a recovery path.
+See [receipt verification status](docs/receipt-verification.md).
+
+The [Solidity contract](contracts/ZeroKernelVerifier.sol) and its Foundry tests can be inspected
+with:
 
 ```bash
 # 1. Export proof receipt to Solidity calldata payload
@@ -275,15 +283,15 @@ forge test
 
 Features:
 
-- **`verifyReceipt`**: Validates the cryptographic proof seal and policy verification key.
-- **`verifyAggregateReceipt`**: Verifies recursive multi-window rollup proofs in a single $O(1)$ gas transaction.
+- **`verifyReceipt` / `verifyReceiptEIP712`**: Validate arguments and reject receipt acceptance with `ProofVerificationUnavailable`.
+- **`verifyAggregateReceipt`**: Rejects aggregate receipt acceptance with the same fail-closed behavior.
 - **`verifyMerkleProof`**: Verifies binary Merkle inclusion proofs for specific syscall events on-chain.
-- **`stakeAgent` & `slashRogueAgent`**: Autonomous agent staking and slashing mechanism that penalizes agents proving policy non-compliance.
+- **Staking and slashing**: New deposits revert with `CollateralStakingUnavailable` before funds or tokens move. Fresh deployments cannot verify receipts or admit slashing.
 - **Foundry Deployment Script**: Deploy to any EVM chain via `forge script contracts/script/Deploy.s.sol`.
 
 ### Autonomous Agent On-Chain Governance Simulation
 
-Run the automated staking, verification, and rogue agent slashing demonstration:
+Run the local mock governance demonstration (it does not demonstrate real on-chain proof verification):
 
 ```bash
 # PowerShell
