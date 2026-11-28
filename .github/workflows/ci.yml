@@ -39,7 +39,7 @@ jobs:
           cargo run --release --bin zerokernel -- verify \
             --receipt-path /tmp/compliant.zk.json
           cargo run --release --bin zerokernel -- proof-inspect \
-            --receipt /tmp/compliant.zk.json \
+            --receipt-path /tmp/compliant.zk.json \
             --leaf-index 0
 
   verify-contracts:
@@ -64,6 +64,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build ZeroKernel CLI for SDK tests
+        run: cargo build --release --bin zerokernel
       - name: Test Python SDK
         run: |
           python -m pip install --upgrade pip
