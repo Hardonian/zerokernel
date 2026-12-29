@@ -78,6 +78,11 @@ pub enum Commands {
         #[arg(long)]
         include_merkle_leaf: Option<usize>,
 
+        /// Explicitly opt in to non-cryptographic SHA-256 commitment placeholders when using
+        /// `--prover sp1-cpu` or `--prover sp1-cuda` in development (NOT a real SP1 proof).
+        #[arg(long = "dev-mock-no-proof", default_value_t = false)]
+        dev_mock_no_proof: bool,
+
         #[arg(long, default_value = "receipt.zk.json")]
         output: PathBuf,
     },
@@ -336,6 +341,7 @@ async fn main() -> Result<()> {
             policy_preset,
             policy_file,
             include_merkle_leaf,
+            dev_mock_no_proof,
             output,
         } => {
             let policy = resolve_policy(policy_preset, policy_file.as_deref())?;
@@ -384,13 +390,21 @@ async fn main() -> Result<()> {
 
             let sp1_descriptor = match prover {
                 ProverBackend::Sp1Cpu => {
-                    let (_, desc) =
-                        sp1_driver::Sp1ProverEngine::prove_trace(&policy, &events, false)?;
+                    let (_, desc) = sp1_driver::Sp1ProverEngine::prove_trace(
+                        &policy,
+                        &events,
+                        false,
+                        dev_mock_no_proof || cfg!(feature = "dev-mock-no-proof"),
+                    )?;
                     Some(desc)
                 }
                 ProverBackend::Sp1Cuda => {
-                    let (_, desc) =
-                        sp1_driver::Sp1ProverEngine::prove_trace(&policy, &events, true)?;
+                    let (_, desc) = sp1_driver::Sp1ProverEngine::prove_trace(
+                        &policy,
+                        &events,
+                        true,
+                        dev_mock_no_proof || cfg!(feature = "dev-mock-no-proof"),
+                    )?;
                     Some(desc)
                 }
                 _ => None,
@@ -1247,13 +1261,41 @@ mod tests {
     }
 
     #[test]
-    fn test_sp1_prover_descriptor_generation() {
+    fn test_sp1_prover_fails_closed_without_dev_mock_flag() {
+        let policy = default_security_policy();
+        let events = generate_synthetic_ringbuf_trace(128, false);
+
+        // Must fail closed when dev-mock opt-in is false (CPU and CUDA modes)
+        let cpu_res = sp1_driver::Sp1ProverEngine::prove_trace(&policy, &events, false, false);
+        assert!(
+            cpu_res.is_err(),
+            "SP1 prover must fail closed without explicit --dev-mock-no-proof opt-in"
+        );
+        let cuda_res = sp1_driver::Sp1ProverEngine::prove_trace(&policy, &events, true, false);
+        assert!(
+            cuda_res.is_err(),
+            "SP1 CUDA prover must fail closed without explicit --dev-mock-no-proof opt-in"
+        );
+    }
+
+    #[test]
+    fn test_sp1_prover_descriptor_generation_dev_mock_explicit() {
         let policy = default_security_policy();
         let events = generate_synthetic_ringbuf_trace(128, false);
         let (commitment, desc) =
-            sp1_driver::Sp1ProverEngine::prove_trace(&policy, &events, false).expect("proves");
+            sp1_driver::Sp1ProverEngine::prove_trace(&policy, &events, false, true)
+                .expect("explicit dev mock succeeds");
         assert!(commitment.policy_compliant);
-        assert_eq!(desc.proof_mode, "SP1-Core-RISCV32IM-STARK");
+        assert!(desc.is_dev_mock_no_proof);
+        assert_eq!(
+            desc.elf_hash,
+            sp1_driver::Sp1ProverEngine::DEV_MOCK_ELF_MARKER
+        );
+        assert_eq!(
+            desc.proof_mode,
+            sp1_driver::Sp1ProverEngine::DEV_MOCK_PROOF_MODE
+        );
+        assert!(!desc.proof_mode.contains("STARK"));
         assert!(desc.cycles_estimated > 15_000);
         assert_eq!(desc.shard_count, 1);
         assert!(!desc.proof_seal_hex.is_empty());

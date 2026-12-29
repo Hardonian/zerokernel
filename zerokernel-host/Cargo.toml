@@ -8,6 +8,12 @@ license.workspace = true
 name = "zerokernel"
 path = "src/main.rs"
 
+[features]
+default = []
+# Explicitly enables non-cryptographic SHA-256 commitment placeholders in sp1_driver
+# for local development/testing ONLY. Never enable in production.
+dev-mock-no-proof = []
+
 [dependencies]
 zerokernel-common = { path = "../zerokernel-common" }
 zerokernel-zk-guest = { path = "../zerokernel-zk-guest" }
