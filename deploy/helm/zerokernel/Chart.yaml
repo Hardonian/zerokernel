@@ -16,5 +16,5 @@ sources:
   - https://github.com/hardonian/zerokernel
 maintainers:
   - name: ZeroKernel Engineering Team
-    email: security@zerokernel.dev
+    url: https://github.com/Hardonian/zerokernel/security/advisories/new
 
