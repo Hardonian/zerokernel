@@ -51,9 +51,7 @@ Ethical security research and coordinated disclosures are welcomed on a voluntar
 
 We maintain a public Security Acknowledgements / Hall of Fame for researchers who responsibly disclose verified vulnerabilities. Credits are listed here once the corresponding fix is merged and the researcher confirms they would like public attribution.
 
-<!-- Confirmed credits format:
-- Researcher Name (`@handle`, `github.com/handle`) — Summary of verified findings (Commit / Advisory)
--->
+- Jarett Dunn (`@staccoverflow`, [github.com/staccDOTsol](https://github.com/staccDOTsol)) — Responsible disclosure of `ZeroKernelVerifier.sol` proof-verification, slashing-binding, EIP-712 attestor/front-running, and staking/withdrawal issues (ZK-1 through ZK-5), `sp1_driver.rs` mock commitment gating, and `SECURITY.md` contact hygiene (fixed in `3e25b1b`).
 
 ## Cryptographic & Circuit Assumptions
 
