@@ -1,7 +1,7 @@
 class Zerokernel < Formula
   desc "Zero-knowledge kernel runtime and autonomous AI agent execution auditor"
   homepage "https://github.com/hardonian/zerokernel"
-  url "https://github.com/hardonian/zerokernel/archive/refs/tags/v1.0.0.tar.gz"
+  url "https://github.com/Hardonian/zerokernel/archive/refs/tags/v0.1.0.tar.gz"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license any_of: ["MIT", "Apache-2.0"]
 

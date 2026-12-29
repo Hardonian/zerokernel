@@ -37,38 +37,42 @@ This compiles the pure `no_std` guest circuit into an uncompressed, stripped ELF
 
 ---
 
-## 3. Generate Hardware-Accelerated SP1 STARK Proofs
+## 3. Host Prover Status & Dev-Mock Mode (Pre-Release `0.1.0`)
 
-With the compiled ELF, execute the host prover using CPU or NVIDIA CUDA acceleration:
+`zerokernel-host` does **not** yet link the live Succinct `sp1-sdk` prover crate. Calling `--prover sp1-cpu` or `--prover sp1-cuda` without opt-in **fails closed** with an error so a native SHA-256 commitment can never be mistaken for a cryptographic SP1 proof.
+
+For non-production local development only, pass `--dev-mock-no-proof` to emit a clearly labeled SHA-256 commitment placeholder (`is_dev_mock_no_proof: true`, `proof_mode: "DEV-MOCK-NO-PROOF-SHA256-COMMITMENT"`):
 
 ```bash
-# SP1 CPU Prover
+# Non-production development placeholder (NOT a cryptographic SP1 proof)
 cargo run --release --bin zerokernel -- prove \
   --prover sp1-cpu \
+  --dev-mock-no-proof \
   --event-count 4096 \
-  --output sp1_receipt.zk.json
+  --output sp1_dev_mock_receipt.zk.json
 
-# SP1 CUDA GPU Prover (requires NVIDIA GPU & CUDA 12+)
+# CUDA flag with explicit dev-mock opt-in (cuda flag is ignored in mock mode)
 cargo run --release --bin zerokernel -- prove \
   --prover sp1-cuda \
+  --dev-mock-no-proof \
   --event-count 65536 \
-  --output sp1_gpu_receipt.zk.json
+  --output sp1_dev_mock_gpu_receipt.zk.json
 ```
 
-The emitted receipt contains:
+The emitted development descriptor contains:
 
-- `vkey_hash`: The circuit fingerprint.
-- `sp1_descriptor`: Estimated cycles (~120 cycles/event), shard allocation, and STARK execution journal.
-- `proof_seal_hex`: Cryptographic proof seal for sub-millisecond verification.
+- `is_dev_mock_no_proof`: `true` (explicitly marks non-cryptographic placeholder output).
+- `vkey_hash`: Policy circuit fingerprint.
+- `sp1_descriptor`: Estimated cycles (~120 cycles/event), shard allocation, and dev-mock journal digest.
 
 ---
 
 ## 4. On-Chain Verification
 
-The generated proofs can be verified on Ethereum, Base, Arbitrum, or local testnets using `contracts/ZeroKernelVerifier.sol`:
+`contracts/ZeroKernelVerifier.sol` **fails closed** (`VerifierNotConfigured`) by default until an audited external `ISP1Verifier` (SP1 Groth16/PLONK/Gateway) is configured via `setSP1Verifier(...)`. Development mock commitments are **not** accepted on-chain:
 
 ```bash
 cargo run --release --bin zerokernel -- export-evm \
-  --receipt-path sp1_receipt.zk.json \
+  --receipt-path sp1_dev_mock_receipt.zk.json \
   --output evm_params.json
 ```

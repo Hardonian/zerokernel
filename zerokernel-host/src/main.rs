@@ -1016,13 +1016,13 @@ async fn main() -> Result<()> {
             println!(
                 "  [\x1b[1;32mOK\x1b[0m] Memory Lock (MEMLOCK):   Unlimited / 64MB reserved quota"
             );
-            println!("  [\x1b[1;32mOK\x1b[0m] zkVM Prover Pipeline:    Pure no_std RISC-V 32IM (DeterministicLocal & SP1 v3)");
+            println!("  [\x1b[1;32mOK\x1b[0m] zkVM Prover Pipeline:    Pure no_std RISC-V 32IM (DeterministicLocal; SP1 requires sp1-sdk integration or --dev-mock-no-proof)");
             println!("  [\x1b[1;32mOK\x1b[0m] Cryptographic Engines:   Dual Rolling SHA-256 + Binary Merkle Accumulator");
             println!("  [\x1b[1;32mOK\x1b[0m] Rollup & Aggregation:    Recursive Super-Merkle Master Proof Seal Engine");
-            println!("  [\x1b[1;32mOK\x1b[0m] On-Chain Verifier:       Solidity 0.8.20 (ZeroKernelVerifier.sol, EVM calldata)");
+            println!("  [\x1b[1;32mOK\x1b[0m] On-Chain Verifier:       Solidity 0.8.20 (ZeroKernelVerifier.sol, fail-closed until ISP1Verifier configured)");
             println!("  [\x1b[1;32mOK\x1b[0m] Telemetry Observability: Prometheus /metrics (port 9100) + Web Dashboard (8080)");
             println!("\x1b[1;34m-------------------------------------------------------------------------------\x1b[0m");
-            println!("  \x1b[1;32mOVERALL HEALTH: ALL 9 PILLARS NOMINAL - PRODUCTION READY v1.0.0\x1b[0m");
+            println!("  \x1b[1;33mOVERALL HEALTH: PRE-RELEASE 0.1.0 (DEV/AUDIT BUILD - NOT PRODUCTION AUDITED)\x1b[0m");
             println!("\x1b[1;36m+=============================================================================+\x1b[0m");
         }
     }

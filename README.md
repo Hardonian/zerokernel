@@ -278,7 +278,8 @@ Features:
 - **`verifyReceipt`**: Validates the cryptographic proof seal and policy verification key.
 - **`verifyAggregateReceipt`**: Verifies recursive multi-window rollup proofs in a single $O(1)$ gas transaction.
 - **`verifyMerkleProof`**: Verifies binary Merkle inclusion proofs for specific syscall events on-chain.
-- **`stakeAgent` & `slashRogueAgent`**: Autonomous agent staking and slashing mechanism that penalizes agents proving policy non-compliance.
+- **`verifyReceipt` / `verifyAggregateReceipt` / `verifyReceiptEIP712`**: Fail closed (`VerifierNotConfigured`) until an audited external `ISP1Verifier` contract is configured by the owner.
+- **`stakeAgent`, `withdrawStake` & `slashRogueAgent`**: Autonomous agent ETH/ERC-20 collateral staking (SafeERC20 + balance-delta accounting), 2-step pull-based withdrawals, and single-use bound-receipt slashing.
 - **Foundry Deployment Script**: Deploy to any EVM chain via `forge script contracts/script/Deploy.s.sol`.
 
 ### Autonomous Agent On-Chain Governance Simulation
@@ -295,19 +296,20 @@ powershell -File scripts/test_agent_governance.ps1
 
 ---
 
-## SP1 zkVM Toolchain Pipeline
+## SP1 zkVM Toolchain Pipeline (Pre-Release `0.1.0`)
 
-To compile the guest circuit into a RISC-V 32IM ELF and generate hardware-accelerated STARK proofs:
+`zerokernel-host` currently fails closed when `--prover sp1-cpu` or `--prover sp1-cuda` is selected until a live `sp1-sdk` prover ELF + audited `ISP1Verifier` pipeline is integrated. For local non-production development only, pass `--dev-mock-no-proof` to emit an explicitly labeled SHA-256 commitment placeholder:
 
 ```bash
 # Build guest ELF
 ./sp1/build.sh
 
-# Run SP1 CPU/CUDA proving
+# Development-only mock commitment placeholder (NOT a cryptographic SP1 proof)
 cargo run --release --bin zerokernel -- prove \
   --prover sp1-cpu \
+  --dev-mock-no-proof \
   --event-count 4096 \
-  --output sp1_receipt.zk.json
+  --output sp1_dev_mock_receipt.zk.json
 ```
 
 See [`sp1/README.md`](file:///C:/Users/scott/zerokernel/sp1/README.md) for full instructions.

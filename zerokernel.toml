@@ -1,4 +1,4 @@
-# ZeroKernel v1.0 Production Configuration
+# ZeroKernel 0.1.0 Pre-Release Configuration
 # Supports environment variable overrides with prefix ZEROKERNEL_*
 
 [daemon]

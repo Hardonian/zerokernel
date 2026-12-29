@@ -51,6 +51,10 @@ Ethical security research and coordinated disclosures are welcomed on a voluntar
 
 We maintain a public Security Acknowledgements / Hall of Fame for researchers who responsibly disclose verified vulnerabilities. Credits are listed here once the corresponding fix is merged and the researcher confirms they would like public attribution.
 
+<!-- Confirmed credits format:
+- Researcher Name (`@handle`, `github.com/handle`) — Summary of verified findings (Commit / Advisory)
+-->
+
 ## Cryptographic & Circuit Assumptions
 
 ZeroKernel's design targets the following cryptographic and kernel assumptions (note: production on-chain proof verification requires wiring an audited external SP1 verifier contract and live `sp1-sdk` prover pipeline):
